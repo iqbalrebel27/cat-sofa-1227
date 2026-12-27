@@ -293,24 +293,28 @@ def draw_plant(c):
 
 
 def fur_tuft(c, cx, cy, scale=1.0, color=ORANGE_D):
-    # a wispy tuft of shed fur: thin curved strands fanning out from one
-    # point, bright and dark orange mixed -- no solid puff, so it can never
-    # be mistaken for a flower or a crown
-    # strands droop and trail like real shed hair caught mid-drift --
-    # mostly downward, asymmetric, never a neat radial starburst
-    strands = ((-16, -2, -26, 8), (-11, 4, -19, 17), (-5, 7, -9, 22),
-               (1, 8, 0, 25), (7, 6, 10, 21), (13, 2, 20, 14),
-               (16, -4, 27, 3), (-9, -6, -17, -9), (4, -8, 9, -15),
-               (11, -7, 20, -10))
-    for i, (mx, my, ex, ey) in enumerate(strands):
-        col = ORANGE_LT if i % 2 == 0 else color
-        c.curve((cx, cy), (cx + mx * scale, cy + my * scale),
-                (cx + ex * scale, cy + ey * scale), 3.0 * scale, col)
-    # a few shorter inner strands for density at the core
-    for mx, my, ex, ey in ((-6, 2, -11, 10), (5, 3, 9, 12),
-                           (0, 5, 1, 14), (-3, -4, -7, -8)):
-        c.curve((cx, cy), (cx + mx * scale, cy + my * scale),
-                (cx + ex * scale, cy + ey * scale), 2.6 * scale, ORANGE)
+    # a soft lock of shed fur: five tapered strands all curving the SAME
+    # way in parallel, like a wisp of hair drifting -- never radial, so it
+    # cannot read as a spider, insect or flower. Bright orange with two
+    # darker strands woven through; every tip comes to a point.
+    for i, oy in enumerate((-15, -8, -1, 6, 13)):
+        col = color if i in (1, 3) else ORANGE_LT
+        length = (46, 54, 58, 52, 44)[i] * scale
+        pts = bezier_pts((cx - length / 2, cy + (oy - 4) * scale),
+                         (cx - length * 0.05, cy + (oy - 15) * scale),
+                         (cx + length / 2, cy + (oy + 9) * scale), steps=20)
+        # taper each strand to a point at both ends, plump in the middle
+        left, right = [], []
+        for j, (px, py) in enumerate(pts):
+            t = j / (len(pts) - 1)
+            half = 2.9 * scale * math.sqrt(max(0.0, math.sin(math.pi * t)))
+            qx, qy = pts[min(j + 1, len(pts) - 1)]
+            wx, wy = pts[max(j - 1, 0)]
+            dx, dy = qx - wx, qy - wy
+            norm = math.hypot(dx, dy) or 1.0
+            left.append((px - dy / norm * half, py + dx / norm * half))
+            right.append((px + dy / norm * half, py - dx / norm * half))
+        c.poly(left + right[::-1], col)
 
 
 def draw_sofa(c):
@@ -401,42 +405,25 @@ def draw_dent(c, cx, base):
 
 
 def draw_claw_tears(c):
-    """Three diagonal claw slashes in the left armrest.
+    """Three clean diagonal claw tears in the left armrest.
 
-    Each slash is a dark open gap in the fabric -- NOT a pale stripe --
-    with cream foam bursting out of it and loose fibres fraying from the
-    torn edges, so it reads as ripped upholstery even at thumbnail size.
+    Each tear is one bold cream-white slash (thin dark-teal edge only, to
+    keep it crisp), two or three small foam clumps along its lower side,
+    and a loose fibre or two -- nothing else, so the claw marks read
+    instantly even at thumbnail size.
     """
     for y in (560, 608, 656):
-        x0, y0, x1, y1 = 78, y, 152, y + 42
-        # torn fabric flaps: pale teal triangles peeled back along the slash
-        for t in (0.08, 0.38, 0.68):
-            fx, fy = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
-            c.poly([(fx - 14, fy - 2), (fx + 12, fy + 12), (fx - 2, fy - 16)],
-                   TEAL_PALE)
-            c.poly([(fx - 8, fy + 16), (fx + 16, fy + 6), (fx + 4, fy + 26)],
-                   lerp(TEAL, TEAL_PALE, 0.35))
-        # the dark open gap itself, widest in the middle
-        c.line((x0, y0), (x1, y1), 17, (6, 34, 33))
-        c.ellipse((x0 + x1) / 2, (y0 + y1) / 2, 34, 13, (6, 34, 33))
-        # cream foam bursting OUT of the gap: irregular clumps, biggest
-        # mid-slash, spilling over the lower torn edge
-        for bx, by, br in ((96, y + 22, 9), (114, y + 32, 13),
-                           (132, y + 42, 11), (148, y + 50, 8),
-                           (122, y + 50, 9), (104, y + 40, 7)):
+        x0, y0, x1, y1 = 80, y, 150, y + 40
+        c.line((x0, y0), (x1, y1), 19, TEAL_DK)       # crisp torn edge
+        c.line((x0, y0), (x1, y1), 13, FOAM)          # cream foam slash
+        c.line((x0 + 4, y0 + 2), (x1 - 4, y1 - 2), 5, WHITE)
+        # small foam clumps bulging from the lower side of the tear
+        for bx, by, br in ((95, y + 20, 8), (115, y + 32, 11),
+                           (135, y + 43, 9)):
             c.ellipse(bx, by, br, br * 0.82, FOAM)
-            c.ellipse(bx - br * 0.3, by - br * 0.32, br * 0.34, br * 0.28,
-                      WHITE)
-        # loose fibres fraying from the torn edges
-        for fx, fy, gx, gy in ((84, y + 6, 70, y - 6), (104, y + 14, 96, y - 2),
-                               (128, y + 28, 124, y + 10),
-                               (150, y + 42, 166, y + 34),
-                               (92, y + 26, 80, y + 40),
-                               (140, y + 52, 150, y + 70)):
-            c.curve((fx, fy), ((fx + gx) / 2, (fy + gy) / 2 - 4), (gx, gy),
-                    3, FOAM)
-        # one thread dangling from the end of the slash
-        c.curve((152, y + 42), (166, y + 60), (156, y + 78), 3, FOAM)
+        # one or two loose fibres trailing from the tear
+        c.curve((x1, y1), (162, y + 50), (158, y + 64), 3, FOAM)
+        c.curve((x0, y0), (68, y - 4), (64, y + 8), 3, FOAM)
     # one foam chunk that escaped onto the rug
     for bx, by, br in ((196, 806, 17), (222, 814, 13), (208, 790, 12)):
         c.ellipse(bx, by, br, br * 0.8, FOAM)
