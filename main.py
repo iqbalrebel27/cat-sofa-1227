@@ -36,7 +36,8 @@ TEAL = (31, 122, 114)       # sofa body
 TEAL_MID = (42, 157, 143)   # back cushions
 TEAL_LT = (53, 181, 166)    # seat cushions
 TEAL_PALE = (127, 209, 192)  # dent rim light
-DENT = (15, 82, 78)         # the cat-shaped dent (deep shade, not black)
+DENT = (7, 48, 46)          # the cat-shaped dent (near-black teal: max
+                            # contrast against the bright seat cushion)
 ORANGE = (240, 140, 44)
 ORANGE_D = (214, 110, 30)
 ORANGE_LT = (252, 170, 80)
@@ -277,25 +278,39 @@ def draw_lamp_and_frame(c):
 
 
 def draw_plant(c):
-    # leaves behind the cat's right ear
+    # potted plant standing on the FLOOR at the right edge, behind the cat:
+    # leaves stay well below the ear, so the foam blob on the ear remains
+    # the clearest silhouette in that corner
+    c.ellipse(972, 792, 62, 14, lerp(RUG, INK, 0.35))   # floor shadow
     for cx, cy, rx, ry, deg, col in (
-            (936, 210, 26, 92, -24, GREEN), (978, 236, 24, 84, 18, GREEN_D),
-            (900, 252, 22, 76, -48, GREEN_D), (962, 168, 22, 72, -6, GREEN),
-            (1006, 300, 20, 66, 42, GREEN)):
+            (958, 576, 22, 84, -18, GREEN), (992, 592, 20, 76, 16, GREEN_D),
+            (934, 606, 18, 64, -42, GREEN_D), (976, 540, 18, 66, -4, GREEN),
+            (1008, 636, 16, 54, 40, GREEN)):
         c.rot_ellipse(cx, cy, rx, ry, deg, col)
-    c.outlined_poly([(898, 348), (1002, 348), (984, 438), (916, 438)],
+    c.outlined_poly([(930, 690), (1016, 690), (1002, 786), (944, 786)],
                     TERRA, ow=4)
-    c.rrect(890, 332, 120, 26, 8, lerp(TERRA, INK, 0.15))
+    c.rrect(922, 672, 102, 26, 8, lerp(TERRA, INK, 0.15))
 
 
 def fur_tuft(c, cx, cy, scale=1.0, color=ORANGE_D):
-    # a small clump of shed fur: overlapping puffs with strand tips
-    for dx, dy, r in ((-9, 2, 8), (0, -4, 10), (10, 2, 8), (1, 5, 9)):
-        c.ellipse(cx + dx * scale, cy + dy * scale, r * scale,
-                  r * 0.78 * scale, ORANGE_LT)
-    for dx, dy in ((-14, -6), (-4, -13), (8, -12), (15, -4)):
-        c.line((cx, cy), (cx + dx * scale, cy + dy * scale),
-               3 * scale, color)
+    # a wispy tuft of shed fur: thin curved strands fanning out from one
+    # point, bright and dark orange mixed -- no solid puff, so it can never
+    # be mistaken for a flower or a crown
+    # strands droop and trail like real shed hair caught mid-drift --
+    # mostly downward, asymmetric, never a neat radial starburst
+    strands = ((-16, -2, -26, 8), (-11, 4, -19, 17), (-5, 7, -9, 22),
+               (1, 8, 0, 25), (7, 6, 10, 21), (13, 2, 20, 14),
+               (16, -4, 27, 3), (-9, -6, -17, -9), (4, -8, 9, -15),
+               (11, -7, 20, -10))
+    for i, (mx, my, ex, ey) in enumerate(strands):
+        col = ORANGE_LT if i % 2 == 0 else color
+        c.curve((cx, cy), (cx + mx * scale, cy + my * scale),
+                (cx + ex * scale, cy + ey * scale), 3.0 * scale, col)
+    # a few shorter inner strands for density at the core
+    for mx, my, ex, ey in ((-6, 2, -11, 10), (5, 3, 9, 12),
+                           (0, 5, 1, 14), (-3, -4, -7, -8)):
+        c.curve((cx, cy), (cx + mx * scale, cy + my * scale),
+                (cx + ex * scale, cy + ey * scale), 2.6 * scale, ORANGE)
 
 
 def draw_sofa(c):
@@ -329,62 +344,99 @@ def draw_sofa(c):
 
 
 def draw_dent(c, cx, base):
-    """Dark sitting-cat silhouette: ears, round head, body, curled tail."""
-    def silhouette(ox, oy, color):
+    """Dark sitting-cat silhouette: ears, round head, body, curled tail.
+
+    Scaled ~1.25x so the whole cat shape -- ears, haunches and the tail
+    curled clear around its base -- reads at thumbnail size. It sits mainly
+    on the right seat cushion and spills up the back cushion, like a cat
+    that leaned back and stayed there a long, long time.
+    """
+    S = 1.25
+
+    def silhouette(ox, oy, color, tail_gap=False):
+        def X(dx):
+            return cx + dx * S + ox
+
+        def Y(dy):
+            return base + dy * S + oy
         # tall, unmistakable triangle ears -- the thumbnail tell
-        c.poly([(cx - 48 + ox, base - 126 + oy), (cx - 42 + ox, base - 192 + oy),
-                (cx - 6 + ox, base - 142 + oy)], color)
-        c.poly([(cx + 48 + ox, base - 126 + oy), (cx + 42 + ox, base - 192 + oy),
-                (cx + 6 + ox, base - 142 + oy)], color)
+        c.poly([(X(-48), Y(-126)), (X(-44), Y(-196)), (X(-4), Y(-144))], color)
+        c.poly([(X(48), Y(-126)), (X(44), Y(-196)), (X(4), Y(-144))], color)
         # head + body + haunches
-        c.ellipse(cx + ox, base - 110 + oy, 46, 42, color)
-        c.ellipse(cx + ox, base - 44 + oy, 64, 56, color)
-        c.ellipse(cx - 56 + ox, base - 20 + oy, 28, 25, color)
-        c.ellipse(cx + 56 + ox, base - 20 + oy, 28, 25, color)
-        # curled tail sweeping around the base, tip flicking up at the left
-        c.curve((cx + 62 + ox, base - 36 + oy), (cx + 72 + ox, base + 4 + oy),
-                (cx - 4 + ox, base + 6 + oy), 22, color)
-        c.curve((cx - 4 + ox, base + 6 + oy), (cx - 56 + ox, base + 6 + oy),
-                (cx - 70 + ox, base - 22 + oy), 20, color)
-    silhouette(-5, -6, TEAL_PALE)   # pale rim light on the upper-left edge
-    silhouette(0, 0, DENT)
+        c.ellipse(X(0), Y(-110), 46 * S, 42 * S, color)
+        c.ellipse(X(0), Y(-44), 64 * S, 56 * S, color)
+        c.ellipse(X(-56), Y(-20), 28 * S, 25 * S, color)
+        c.ellipse(X(56), Y(-20), 28 * S, 25 * S, color)
+        # curled tail sweeping around the base, tip flicking up at the left;
+        # a pale gap line under it keeps it separate from the body
+        if tail_gap:
+            c.curve((X(62), Y(-36)), (X(74), Y(6)), (X(-4), Y(8)),
+                    30 * S, TEAL_PALE)
+            c.curve((X(-4), Y(8)), (X(-58), Y(8)), (X(-72), Y(-24)),
+                    28 * S, TEAL_PALE)
+        c.curve((X(62), Y(-36)), (X(74), Y(6)), (X(-4), Y(8)), 22 * S, color)
+        c.curve((X(-4), Y(8)), (X(-58), Y(8)), (X(-72), Y(-24)), 20 * S, color)
+    silhouette(-7, -8, TEAL_PALE)   # bold pale rim light on the upper edge
+    silhouette(0, 0, DENT, tail_gap=True)
     # soft inner shading + a crease under the head sell "hollow, not cat"
-    c.ellipse(cx, base - 48, 36, 32, lerp(DENT, TEAL_PALE, 0.16))
-    c.curve((cx - 34, base - 76), (cx, base - 64), (cx + 34, base - 76),
-            5, lerp(DENT, TEAL_DK, 0.55))
+    c.ellipse(cx, base - 60, 44, 40, lerp(DENT, TEAL_PALE, 0.14))
+    c.curve((cx - 42, base - 95), (cx, base - 80), (cx + 42, base - 95),
+            6, lerp(DENT, TEAL_DK, 0.55))
     # fabric wrinkles radiating into the cushion around the hollow
-    for x1, y1, x2, y2 in ((cx - 84, base - 128, cx - 64, base - 114),
-                           (cx + 84, base - 128, cx + 64, base - 114),
-                           (cx - 92, base - 52, cx - 70, base - 46),
-                           (cx + 92, base - 52, cx + 70, base - 46),
-                           (cx - 78, base + 2, cx - 60, base - 6),
-                           (cx + 80, base + 2, cx + 62, base - 6)):
-        c.line((x1, y1), (x2, y2), 4, lerp(TEAL_MID, TEAL_DK, 0.5))
+    for x1, y1, x2, y2 in ((cx - 106, base - 160, cx - 80, base - 142),
+                           (cx + 106, base - 160, cx + 80, base - 142),
+                           (cx - 114, base - 64, cx - 88, base - 56),
+                           (cx + 114, base - 64, cx + 88, base - 56),
+                           (cx - 98, base + 4, cx - 76, base - 6),
+                           (cx + 100, base + 4, cx + 78, base - 6)):
+        c.line((x1, y1), (x2, y2), 5, lerp(TEAL_MID, TEAL_DK, 0.5))
     # orange fur caught in the hollow
-    for fx, fy, ang in ((cx - 26, base - 96, -30), (cx + 14, base - 122, 20),
-                        (cx + 30, base - 62, -15), (cx - 38, base - 40, 35),
-                        (cx + 2, base - 30, -40), (cx - 12, base - 140, 10),
-                        (cx + 44, base - 18, -25), (cx - 58, base - 8, 15)):
-        dx = 10 * math.cos(math.radians(ang))
-        dy = 10 * math.sin(math.radians(ang))
-        c.line((fx - dx, fy - dy), (fx + dx, fy + dy), 4, ORANGE)
+    for fx, fy, ang in ((cx - 32, base - 120, -30), (cx + 18, base - 152, 20),
+                        (cx + 38, base - 78, -15), (cx - 48, base - 50, 35),
+                        (cx + 2, base - 38, -40), (cx - 15, base - 175, 10),
+                        (cx + 55, base - 22, -25), (cx - 72, base - 10, 15)):
+        dx = 12 * math.cos(math.radians(ang))
+        dy = 12 * math.sin(math.radians(ang))
+        c.line((fx - dx, fy - dy), (fx + dx, fy + dy), 5, ORANGE)
 
 
 def draw_claw_tears(c):
-    """Three diagonal tears in the left armrest, foam bursting out."""
-    for i, y in enumerate((566, 612, 658)):
-        # one long diagonal slash: dark gash, pale torn lining inside it
-        c.line((80, y), (150, y + 40), 15, TEAL_DK)
-        c.line((84, y + 3), (146, y + 40), 7, FOAM)
-        # foam bursting out along the lower half of the slash
-        for bx, by, br in ((108, y + 24, 12), (130, y + 36, 14),
-                           (148, y + 46, 11)):
-            c.ellipse(bx, by, br, br * 0.85, FOAM)
-            c.ellipse(bx - br * 0.3, by - br * 0.3, br * 0.35, br * 0.3,
+    """Three diagonal claw slashes in the left armrest.
+
+    Each slash is a dark open gap in the fabric -- NOT a pale stripe --
+    with cream foam bursting out of it and loose fibres fraying from the
+    torn edges, so it reads as ripped upholstery even at thumbnail size.
+    """
+    for y in (560, 608, 656):
+        x0, y0, x1, y1 = 78, y, 152, y + 42
+        # torn fabric flaps: pale teal triangles peeled back along the slash
+        for t in (0.08, 0.38, 0.68):
+            fx, fy = x0 + (x1 - x0) * t, y0 + (y1 - y0) * t
+            c.poly([(fx - 14, fy - 2), (fx + 12, fy + 12), (fx - 2, fy - 16)],
+                   TEAL_PALE)
+            c.poly([(fx - 8, fy + 16), (fx + 16, fy + 6), (fx + 4, fy + 26)],
+                   lerp(TEAL, TEAL_PALE, 0.35))
+        # the dark open gap itself, widest in the middle
+        c.line((x0, y0), (x1, y1), 17, (6, 34, 33))
+        c.ellipse((x0 + x1) / 2, (y0 + y1) / 2, 34, 13, (6, 34, 33))
+        # cream foam bursting OUT of the gap: irregular clumps, biggest
+        # mid-slash, spilling over the lower torn edge
+        for bx, by, br in ((96, y + 22, 9), (114, y + 32, 13),
+                           (132, y + 42, 11), (148, y + 50, 8),
+                           (122, y + 50, 9), (104, y + 40, 7)):
+            c.ellipse(bx, by, br, br * 0.82, FOAM)
+            c.ellipse(bx - br * 0.3, by - br * 0.32, br * 0.34, br * 0.28,
                       WHITE)
-        # loose threads dangling from the tear
-        c.curve((150, y + 40), (164, y + 58), (154, y + 76), 3, FOAM)
-        c.curve((96, y + 14), (88, y + 34), (96, y + 48), 3, FOAM)
+        # loose fibres fraying from the torn edges
+        for fx, fy, gx, gy in ((84, y + 6, 70, y - 6), (104, y + 14, 96, y - 2),
+                               (128, y + 28, 124, y + 10),
+                               (150, y + 42, 166, y + 34),
+                               (92, y + 26, 80, y + 40),
+                               (140, y + 52, 150, y + 70)):
+            c.curve((fx, fy), ((fx + gx) / 2, (fy + gy) / 2 - 4), (gx, gy),
+                    3, FOAM)
+        # one thread dangling from the end of the slash
+        c.curve((152, y + 42), (166, y + 60), (156, y + 78), 3, FOAM)
     # one foam chunk that escaped onto the rug
     for bx, by, br in ((196, 806, 17), (222, 814, 13), (208, 790, 12)):
         c.ellipse(bx, by, br, br * 0.8, FOAM)
@@ -415,13 +467,14 @@ def draw_cat(c):
     c.ellipse(cx - 126, 706, 30, 138, lerp(ORANGE, ORANGE_D, 0.6))
     c.ellipse(cx + 126, 706, 30, 138, lerp(ORANGE, ORANGE_D, 0.6))
     c.ellipse(cx, 716, 84, 134, CREAM)
-    # front legs, pressed neatly together like a good citizen
-    for lx in (cx - 66, cx + 18):
-        c.outlined_rrect(lx, 698, 48, 178, 22, ORANGE_LT, ow=5)
-    for px in (cx - 42, cx + 42):
-        c.outlined_ellipse(px, 884, 40, 24, ORANGE_LT, ow=5)
-        for tx in (-14, 0, 14):
-            c.line((px + tx, 872), (px + tx, 890), 4, INK)
+    # front legs, pressed neatly together like a good citizen: shorter and
+    # broader than before, with wide flat paws -- prim, not stiff
+    for lx in (cx - 70, cx + 12):
+        c.outlined_rrect(lx, 732, 58, 144, 26, ORANGE_LT, ow=5)
+    for px in (cx - 41, cx + 41):
+        c.outlined_ellipse(px, 884, 47, 25, ORANGE_LT, ow=5)
+        for tx in (-16, 0, 16):
+            c.line((px + tx, 871), (px + tx, 891), 4, INK)
     # tail curled tidily around the front paws, with stripes
     c.curve((cx + 150, 820), (cx + 168, 916), (cx + 30, 928), 48, INK)
     c.curve((cx + 150, 820), (cx + 168, 916), (cx + 30, 928), 38, ORANGE)
